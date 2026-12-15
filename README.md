@@ -1,35 +1,17 @@
-# Object storage to Azure AI Search: reference pilot
+# Data & AI workshop: From object storage to Azure AI Search
 
-This pilot indexed and retrieved synthetic documents from Azure NetApp Files through Microsoft Fabric OneLake. New and updated files appeared in search, but renames and deletes left stale records. The pilot did not test employee-level document permissions. Use it to evaluate the path, not as a production deployment.
+Use this workshop to decide whether to test an object-storage-to-search path in your own lab. The reference pilot indexed synthetic files through a Microsoft Fabric OneLake shortcut and retrieved excerpts with citations through Foundry IQ, without a model. Search picked up additions and edits, but renames and deletions left stale records. The pilot did not establish source document permissions, support for the exact shortcut configuration, or production scale.
 
-## What ran
+**Who it's for:** Data and AI architects, storage and Fabric administrators, search engineers, and security reviewers deciding whether to invest in a pilot.
 
-```text
-Synthetic files on an Azure NetApp Files volume
-  -> Read-only bucket exposed by the ANF Object REST API
-  -> Standard on-premises data gateway on a private Windows Azure VM
-  -> S3-compatible shortcut under Files in a Fabric OneLake lakehouse
-  -> Azure AI Search OneLake files indexer and search index
-  -> Foundry IQ model-free extractive retrieval with citations
-```
+**What you'll leave with:** A map of how files reach Search, evidence to collect for ingestion and retrieval, and a list of decisions on stale records, source permissions, support, and scale.
 
-Azure NetApp Files (ANF) was the storage system and object endpoint in this test. The gateway reached the private endpoint; the shortcut made the bucket visible under lakehouse `Files` without importing the source files into the lakehouse. Azure AI Search still stored extracted text and metadata in a separate index. The test started with synthetic files already on ANF. It did not connect to or transfer files from an on-premises NetApp share, deploy an employee-facing agent, or generate answers with a model.
+**What to bring:** Bring questions about your source format, access rules, and freshness needs, not customer data or credentials. To follow the offline exercises, bring Python 3.10 or later. A live demo is optional and requires an approved lab with synthetic files only.
 
-## Could another storage system work?
-
-Yes, as a candidate to validate. For the same **S3-compatible shortcut** design, look for:
-
-| Requirement | What to verify |
+| Resource | Use it to |
 | --- | --- |
-| S3-compatible API | A non-bucket-specific endpoint that accepts path-style addressing, for example `https://object.example.com/<bucket>/<object>`. An endpoint that supports only virtual-hosted addressing is not enough. |
-| Scoped credentials | An access key ID and secret key with the list and read operations required for the target bucket or prefix. This shortcut type does not accept Microsoft Entra OAuth, service principals, or AWS role-based authentication. |
-| Network access | For a private endpoint using a gateway, the gateway host can resolve and reach the endpoint over the approved network path, with TLS configured for production evaluation. |
-| Indexable content | Plain text, DOCX, PDF with extractable text, or another [supported format](https://learn.microsoft.com/en-us/azure/search/search-how-to-index-onelake-files#supported-document-formats) within the [indexer limits](https://learn.microsoft.com/en-us/azure/search/search-limits-quotas-capacity#indexer-limits) for the Search tier. |
-| Indexer compatibility | Validate listing and reads, then initial indexing, incremental updates, stale-record cleanup and the authorization design. A shortcut that opens successfully in Fabric does not prove Search supports it. |
-
-An SMB-only share cannot replace the object endpoint directly. It needs a separate, approved ingestion route or an object interface that meets these requirements. If the source already has a shortcut type explicitly listed by Azure AI Search, evaluate that native shortcut instead of treating it as equivalent to the generic S3-compatible option.
-
-The [ANF integration guide](https://learn.microsoft.com/en-us/azure/azure-netapp-files/object-rest-api-onelake) describes the OneLake and Search integration. The [Search supported-shortcut list](https://learn.microsoft.com/en-us/azure/search/search-how-to-index-onelake-files#supported-shortcuts) lists Amazon S3, but does not explicitly list the generic S3-compatible shortcut tested here. The successful crawl is an observation, not confirmation of support for the exact configuration.
-
-- [Setup and teardown guide](docs/setup-and-teardown.md)
-- [Validation checklist and observed results](docs/validation-checklist.md)
+| [Facilitator guide](workshop/facilitator-guide.md) | Run the workshop, with or without a live lab. |
+| [Technical datasheet](docs/technical-datasheet.md) | Review the pilot architecture and assess another storage endpoint. |
+| [Workshop scripts](workshop/README.md) | Generate local fixtures, check exported search results, or preview an opt-in Search configuration. |
+| [Setup and teardown](docs/setup-and-teardown.md) | Prepare and retire an approved lab manually. |
+| [Validation checklist](docs/validation-checklist.md) | Compare your results with the pilot and decide what to test before using real data. |
